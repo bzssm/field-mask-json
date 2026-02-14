@@ -4,13 +4,20 @@
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="2f2159fa-97d9-4fb6-90a7-882ab6b8eee7" name="更改" comment="" />
+    <list default="true" id="2f2159fa-97d9-4fb6-90a7-882ab6b8eee7" name="更改" comment="">
+      <change beforePath="$PROJECT_DIR$/decode_test.go" beforeDir="false" afterPath="$PROJECT_DIR$/decode_test.go" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/encode.go" beforeDir="false" afterPath="$PROJECT_DIR$/encode.go" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tags.go" beforeDir="false" afterPath="$PROJECT_DIR$/tags.go" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
   <component name="GOROOT" url="file://$USER_HOME$/sdk/go1.24.13" />
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 8
 }</component>
@@ -32,6 +39,7 @@
     "RunOnceActivity.go.formatter.settings.were.checked": "true",
     "RunOnceActivity.go.modules.go.list.on.any.changes.was.set": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "git-widget-placeholder": "master",
     "last_opened_file_path": "C:/Users/royyang/projects/field-mask-json",
     "nodejs_package_manager_path": "npm",
     "onboarding.tips.debug.path": "C:/Users/royyang/projects/field-mask-json/main.go",

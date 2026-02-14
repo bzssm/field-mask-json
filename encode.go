@@ -168,11 +168,16 @@ import (
 // JSON cannot represent cyclic data structures and Marshal does not
 // handle them. Passing cyclic structures to Marshal will result in
 // an error.
-func Marshal(v any) ([]byte, error) {
+func Marshal(v any, masks ...string) ([]byte, error) {
+	if len(masks) > 0 {
+		if err := validateMasks(masks); err != nil {
+			return nil, err
+		}
+	}
 	e := newEncodeState()
 	defer encodeStatePool.Put(e)
 
-	err := e.marshal(v, encOpts{escapeHTML: true})
+	err := e.marshal(v, encOpts{escapeHTML: true, masks: masks})
 	if err != nil {
 		return nil, err
 	}
@@ -184,8 +189,8 @@ func Marshal(v any) ([]byte, error) {
 // MarshalIndent is like [Marshal] but applies [Indent] to format the output.
 // Each JSON element in the output will begin on a new line beginning with prefix
 // followed by one or more copies of indent according to the indentation nesting.
-func MarshalIndent(v any, prefix, indent string) ([]byte, error) {
-	b, err := Marshal(v)
+func MarshalIndent(v any, prefix, indent string, masks ...string) ([]byte, error) {
+	b, err := Marshal(v, masks...)
 	if err != nil {
 		return nil, err
 	}
@@ -338,6 +343,41 @@ type encOpts struct {
 	quoted bool
 	// escapeHTML causes '<', '>', and '&' to be escaped in JSON strings.
 	escapeHTML bool
+	// masks 当前生效的 mask 列表
+	masks []string
+}
+
+// validateMasks 校验用户传入的 mask 参数。
+func validateMasks(masks []string) error {
+	seen := make(map[string]bool, len(masks))
+	for _, m := range masks {
+		if m == "" {
+			return fmt.Errorf("json: empty mask name")
+		}
+		if strings.TrimSpace(m) == "" {
+			return fmt.Errorf("json: blank mask name %q", m)
+		}
+		if !validateMaskName(m) {
+			return fmt.Errorf("json: invalid mask name %q", m)
+		}
+		if seen[m] {
+			return fmt.Errorf("json: duplicate mask name %q", m)
+		}
+		seen[m] = true
+	}
+	return nil
+}
+
+// matchMask 判断字段的 mask 列表和用户指定的 mask 列表是否有交集（OR 语义）。
+func matchMask(fieldMasks, activeMasks []string) bool {
+	for _, fm := range fieldMasks {
+		for _, am := range activeMasks {
+			if fm == am {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 type encoderFunc func(e *encodeState, v reflect.Value, opts encOpts)
@@ -699,6 +739,18 @@ func (se structEncoder) encode(e *encodeState, v reflect.Value, opts encOpts) {
 FieldLoop:
 	for i := range se.fields.list {
 		f := &se.fields.list[i]
+
+		// 如果字段的 masks tag 解析有错误，报错
+		if f.masksErr != nil {
+			e.error(f.masksErr)
+		}
+
+		// mask 过滤：如果指定了 masks，只输出匹配的字段或没有 mask 标签的字段
+		if len(opts.masks) > 0 && len(f.masks) > 0 {
+			if !matchMask(f.masks, opts.masks) {
+				continue
+			}
+		}
 
 		// Find the nested struct field by following f.index.
 		fv := v
@@ -1063,6 +1115,8 @@ type field struct {
 	omitZero  bool
 	isZero    func(reflect.Value) bool
 	quoted    bool
+	masks     []string // 该字段关联的 mask 列表
+	masksErr  error    // masks tag 解析错误（延迟报告）
 
 	encoder encoderFunc
 }
@@ -1177,6 +1231,16 @@ func typeFields(t reflect.Type) structFields {
 						omitZero:  opts.Contains("omitzero"),
 						quoted:    quoted,
 					}
+
+					// masks tag
+					if masks := opts.Masks(); masks != nil {
+						if err := validateMaskTag(masks); err != nil {
+							field.masksErr = err
+						} else {
+							field.masks = masks
+						}
+					}
+
 					field.nameBytes = []byte(field.name)
 
 					// Build nameEscHTML and nameNonEsc ahead of time.

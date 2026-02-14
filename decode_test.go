@@ -2275,7 +2275,8 @@ func TestUnmarshalSyntax(t *testing.T) {
 type unexportedFields struct {
 	Name string
 	m    map[string]any `json:"-"`
-	m2   map[string]any `json:"abcd"`
+
+	m2 map[string]any `json:"abcd"`
 
 	s []int `json:"-"`
 }
